@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>納品！和歌山産みかん (β版)</title>
+    <link rel="stylesheet" href="css/game.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+<body>
+    <div id="game-container">
+        <h1>納品！和歌山産みかん (β版)</h1>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-item">
+                <span class="hud-label">スコア:</span>
+                <span id="score-display">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">納品数:</span>
+                <span id="delivered-display">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">フレッシュ合計:</span>
+                <span id="fresh-sum-display">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">腐ったみかん:</span>
+                <span id="rotten-display">0</span>
+            </div>
+        </div>
+
+        <!-- Next Fruit Preview -->
+        <div id="next-fruit-preview">
+            <div class="preview-label">次の果物</div>
+            <canvas id="preview-canvas" width="120" height="120"></canvas>
+            <div id="next-fresh-value">フレッシュ: --</div>
+        </div>
+
+        <!-- Main Game Canvas -->
+        <div id="game-canvas-wrapper">
+            <canvas id="game-canvas"></canvas>
+            <div id="gameover-line"></div>
+        </div>
+
+        <!-- Controls -->
+        <div id="controls">
+            <button id="ship-out-btn" class="control-btn">出荷して終了</button>
+            <button id="restart-btn" class="control-btn" style="display:none;">再スタート</button>
+        </div>
+
+        <!-- Help Text -->
+        <div id="help-text">
+            <p>マウス移動: 位置 | クリック: 投下 | F1: 調整パネル | F5: 設定保存 | ESC: ポーズ</p>
+        </div>
+
+        <!-- Adjustment Panel (F1 to toggle) -->
+        <div id="adjustment-panel" style="display:none;">
+            <h3>調整パネル (β版)</h3>
+            <button id="close-panel-btn" class="panel-close">×</button>
+
+            <div class="param-section">
+                <h4>フレッシュ設定</h4>
+                <label>
+                    fresh_max: <input type="number" id="param-fresh-max" step="1" value="100">
+                </label>
+                <label>
+                    spawn_distribution:
+                    <select id="param-spawn-dist">
+                        <option value="uniform">uniform</option>
+                        <option value="triangular" selected>triangular</option>
+                    </select>
+                </label>
+                <label>
+                    spawn_min: <input type="number" id="param-spawn-min" step="1" value="30">
+                </label>
+                <label>
+                    spawn_max: <input type="number" id="param-spawn-max" step="1" value="100">
+                </label>
+                <label>
+                    decay_base: <input type="number" id="param-decay-base" step="0.1" value="2.2">
+                </label>
+                <label>
+                    decay_stage_mult: <input type="number" id="param-decay-stage-mult" step="0.01" value="1.15">
+                </label>
+                <label>
+                    merge_bonus: <input type="number" id="param-merge-bonus" step="1" value="6">
+                </label>
+                <label>
+                    fresh_cap: <input type="number" id="param-fresh-cap" step="1" value="160">
+                </label>
+            </div>
+
+            <div class="param-section">
+                <h4>腐り設定</h4>
+                <label>
+                    rotten_threshold: <input type="number" id="param-rotten-threshold" step="1" value="20">
+                </label>
+                <label>
+                    rot_rate: <input type="number" id="param-rot-rate" step="0.01" value="0.08">
+                </label>
+            </div>
+
+            <div class="param-section">
+                <h4>スコア設定</h4>
+                <label>
+                    fresh_to_score: <input type="number" id="param-fresh-to-score" step="0.1" value="1.0">
+                </label>
+                <label>
+                    count_bonus: <input type="number" id="param-count-bonus" step="1" value="40">
+                </label>
+            </div>
+
+            <div class="param-section">
+                <h4>ゲームオーバー設定</h4>
+                <label>
+                    line_y (0-1): <input type="number" id="param-line-y" step="0.01" value="0.85" min="0" max="1">
+                </label>
+                <label>
+                    grace_ms: <input type="number" id="param-grace-ms" step="100" value="2000">
+                </label>
+            </div>
+
+            <div class="panel-buttons">
+                <button id="apply-params-btn" class="panel-btn">適用</button>
+                <button id="save-config-btn" class="panel-btn">F5: 設定保存</button>
+                <button id="reset-config-btn" class="panel-btn">F9: デフォルトに戻す</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" style="display:none;">
+            <div class="result-content">
+                <h2>ゲーム終了</h2>
+                <div id="end-reason"></div>
+                <div class="result-stats">
+                    <p>スコア: <span id="result-score">0</span></p>
+                    <p>納品数: <span id="result-delivered">0</span></p>
+                    <p>フレッシュ合計: <span id="result-fresh-sum">0</span></p>
+                    <p>有効フレッシュ: <span id="result-effective-fresh">0</span></p>
+                    <p>腐ったみかん: <span id="result-rotten">0</span></p>
+                </div>
+                <div class="result-config">
+                    <h4>使用した設定</h4>
+                    <p>rot_rate: <span id="result-rot-rate">0</span></p>
+                    <p>rotten_threshold: <span id="result-rotten-threshold">0</span></p>
+                    <p>fresh_to_score: <span id="result-fresh-to-score">0</span></p>
+                </div>
+                <button id="result-restart-btn" class="control-btn">再スタート</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/fruit.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

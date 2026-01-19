@@ -1,0 +1,24 @@
+{
+  "fresh": {
+    "fresh_max": 100,
+    "spawn_distribution": "triangular",
+    "spawn_min": 30,
+    "spawn_max": 100,
+    "decay_base": 2.2,
+    "decay_stage_mult": 1.15,
+    "merge_bonus": 6,
+    "fresh_cap": 160
+  },
+  "rot": {
+    "rotten_threshold": 20,
+    "rot_rate": 0.08
+  },
+  "score": {
+    "fresh_to_score": 1.0,
+    "count_bonus": 40
+  },
+  "gameover": {
+    "line_y": 0.85,
+    "grace_ms": 2000
+  }
+}
